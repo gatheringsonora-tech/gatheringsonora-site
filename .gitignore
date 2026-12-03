@@ -1,0 +1,4 @@
+tools/SquareCategories/bin/
+tools/SquareCategories/obj/
+.env
+*.user
