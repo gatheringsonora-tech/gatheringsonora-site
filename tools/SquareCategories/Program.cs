@@ -11,6 +11,8 @@ const string StartMarker = "<!-- categories:start -->";
 const string EndMarker = "<!-- categories:end -->";
 const string JsonLdStart = "<!-- categories-jsonld:start -->";
 const string JsonLdEnd = "<!-- categories-jsonld:end -->";
+const string PublicProducts =
+    "https://gatheringsonora.square.site/app/store/api/v28/editor/users/146934706/sites/462738299182481767/products?per_page=50&categories[]=";
 
 if (args.Contains("--self-test"))
 {
@@ -25,6 +27,28 @@ if (unknown.Length > 0)
 }
 
 var apply = args.Contains("--apply");
+var rootEarly = FindRepoRoot();
+var tilesPath = rootEarly is null ? null : Path.Combine(rootEarly, "data", "categories.json");
+if (tilesPath is not null && File.Exists(tilesPath) && File.ReadAllText(tilesPath).Contains("\"tiles\"", StringComparison.Ordinal))
+{
+    try
+    {
+        if (!apply)
+        {
+            await PrintTilePlan(tilesPath);
+            return 0;
+        }
+
+        await RefreshTiles(rootEarly!, tilesPath);
+        return 0;
+    }
+    catch (Exception ex)
+    {
+        Console.Error.WriteLine(ex.Message);
+        return 1;
+    }
+}
+
 var token = Environment.GetEnvironmentVariable("SQUARE_ACCESS_TOKEN");
 if (string.IsNullOrWhiteSpace(token))
 {
@@ -41,7 +65,7 @@ try
     var categories = await LoadVisibleCategories(token);
     var plan = categories.Select(c => new PlannedCategory(
         c.Id,
-        c.Name,
+        MarketingName(c.Name),
         CategoryUrl(c.Name, c.Id),
         c.ImageIds.FirstOrDefault(),
         null)).ToList();
@@ -60,6 +84,198 @@ catch (Exception ex)
 {
     Console.Error.WriteLine(Scrub(ex.Message, token));
     return 1;
+}
+
+static async Task PrintTilePlan(string dataPath)
+{
+    var tiles = ReadTiles(dataPath);
+    Console.WriteLine("Dry run. Homepage tiles would be rechecked with GET requests only. Pass --apply to write.");
+    using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
+    foreach (var tile in tiles)
+    {
+        if (await PinnedImageIsLive(http, tile))
+        {
+            Console.WriteLine($"- {tile.Name}: keep pinned image {tile.SquareImageId} ({tile.ItemName}).");
+            continue;
+        }
+
+        var pick = await PickLiveProduct(http, tile.CategoryId);
+        if (pick is null)
+        {
+            Console.WriteLine($"- {tile.Name}: no visible in-stock item with an image. Placeholder would stay.");
+            continue;
+        }
+
+        Console.WriteLine($"- {tile.Name}: {pick.ItemName} ({pick.ItemId}), image {pick.ImageId}");
+    }
+
+    Console.WriteLine("Deals, Clearance Item, Homestead, and Local are not added.");
+}
+
+static async Task RefreshTiles(string root, string dataPath)
+{
+    var tiles = ReadTiles(dataPath);
+    using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
+    var siteCategories = new List<SiteCategory>();
+    foreach (var tile in tiles)
+    {
+        if (await PinnedImageIsLive(http, tile))
+        {
+            Console.WriteLine($"{tile.Name}: pinned image {tile.SquareImageId} is still live. Left unchanged.");
+            siteCategories.Add(ToSiteCategory(tile));
+            continue;
+        }
+
+        var pick = await PickLiveProduct(http, tile.CategoryId);
+        if (pick is null)
+        {
+            tile.Note = "No visible in-stock item with a live image. Placeholder left in place.";
+            Console.WriteLine($"{tile.Name}: no live product image. Left unchanged.");
+        }
+        else
+        {
+            using var image = await http.GetAsync(pick.ImageUrl);
+            if (image.StatusCode != HttpStatusCode.OK)
+            {
+                tile.Note = "Image URL did not return 200. Placeholder left in place.";
+                Console.WriteLine($"{tile.Name}: image for {pick.ItemName} returned {(int)image.StatusCode}.");
+            }
+            else
+            {
+                var relative = "assets/categories/" + Slug(tile.Name) + ".jpg";
+                var dest = Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar));
+                Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+                await File.WriteAllBytesAsync(dest, await image.Content.ReadAsByteArrayAsync());
+                var size = ImageSize(dest);
+                var previousImage = tile.SquareImageId;
+                tile.Image = relative;
+                tile.Width = size?.Width ?? tile.Width;
+                tile.Height = size?.Height ?? tile.Height;
+                tile.SquareItemId = pick.ItemId;
+                tile.SquareImageId = pick.ImageId;
+                tile.ItemName = pick.ItemName;
+                tile.ImageUrl = pick.ImageUrl;
+                if (!string.Equals(previousImage, pick.ImageId, StringComparison.Ordinal) || string.IsNullOrWhiteSpace(tile.Alt))
+                {
+                    tile.Alt = pick.ItemName;
+                }
+
+                tile.Note = null;
+                Console.WriteLine($"{tile.Name}: {pick.ItemName} ({pick.ItemId}), image {pick.ImageId}");
+            }
+        }
+
+        siteCategories.Add(ToSiteCategory(tile));
+    }
+
+    var file = new TileFile
+    {
+        Source = "square-public-products",
+        Store = StoreBase,
+        GeneratedAt = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ"),
+        Tiles = tiles
+    };
+    var json = JsonSerializer.Serialize(file, new JsonSerializerOptions
+    {
+        WriteIndented = true,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+    }) + "\n";
+    await File.WriteAllTextAsync(dataPath, json, new UTF8Encoding(false));
+    var indexPath = Path.Combine(root, "index.html");
+    var html = await File.ReadAllTextAsync(indexPath);
+    html = ReplaceJsonLd(ReplaceGrid(html, siteCategories), siteCategories);
+    await File.WriteAllTextAsync(indexPath, html, new UTF8Encoding(false));
+}
+
+static List<HomeTile> ReadTiles(string dataPath)
+{
+    using var doc = JsonDocument.Parse(File.ReadAllText(dataPath));
+    if (!doc.RootElement.TryGetProperty("tiles", out var tiles) || tiles.ValueKind != JsonValueKind.Array)
+    {
+        throw new InvalidOperationException("data/categories.json has no tiles list.");
+    }
+
+    var list = new List<HomeTile>();
+    foreach (var tile in tiles.EnumerateArray())
+    {
+        list.Add(new HomeTile
+        {
+            Name = MarketingName(tile.TryGetProperty("name", out var name) ? name.GetString() ?? "" : ""),
+            Url = tile.TryGetProperty("url", out var url) ? url.GetString() ?? "" : "",
+            CategoryId = tile.TryGetProperty("categoryId", out var id) ? id.GetString() ?? "" : "",
+            Image = tile.TryGetProperty("image", out var image) ? image.GetString() : null,
+            Alt = tile.TryGetProperty("alt", out var alt) ? alt.GetString() ?? "" : "",
+            Width = tile.TryGetProperty("width", out var width) && width.TryGetInt32(out var w) ? w : null,
+            Height = tile.TryGetProperty("height", out var height) && height.TryGetInt32(out var h) ? h : null,
+            SquareItemId = tile.TryGetProperty("squareItemId", out var item) ? item.GetString() : null,
+            SquareImageId = tile.TryGetProperty("squareImageId", out var imageId) ? imageId.GetString() : null,
+            ItemName = tile.TryGetProperty("itemName", out var itemName) ? itemName.GetString() : null,
+            ImageUrl = tile.TryGetProperty("imageUrl", out var imageUrl) ? imageUrl.GetString() : null,
+            Note = tile.TryGetProperty("note", out var note) ? note.GetString() : null,
+            Pinned = tile.TryGetProperty("pinned", out var pinned) && pinned.ValueKind == JsonValueKind.True ? true : null
+        });
+    }
+
+    return list;
+}
+
+static SiteCategory ToSiteCategory(HomeTile tile)
+{
+    return new SiteCategory
+    {
+        Id = tile.CategoryId,
+        Name = MarketingName(tile.Name),
+        Url = tile.Url,
+        Image = tile.Image,
+        Alt = string.IsNullOrWhiteSpace(tile.Alt) ? tile.Name : tile.Alt,
+        Width = tile.Width,
+        Height = tile.Height
+    };
+}
+
+static async Task<bool> PinnedImageIsLive(HttpClient http, HomeTile tile)
+{
+    if (tile.Pinned != true || string.IsNullOrWhiteSpace(tile.ImageUrl))
+    {
+        return false;
+    }
+
+    using var response = await http.GetAsync(tile.ImageUrl, HttpCompletionOption.ResponseHeadersRead);
+    return response.StatusCode == HttpStatusCode.OK;
+}
+
+static async Task<LiveProduct?> PickLiveProduct(HttpClient http, string categoryId)
+{
+    if (string.IsNullOrWhiteSpace(categoryId)) return null;
+    using var response = await http.GetAsync(PublicProducts + Uri.EscapeDataString(categoryId));
+    if (response.StatusCode != HttpStatusCode.OK) return null;
+    using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+    if (!doc.RootElement.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Array) return null;
+    LiveProduct? best = null;
+    var bestStock = 0;
+    foreach (var item in data.EnumerateArray())
+    {
+        if (item.TryGetProperty("visibility", out var vis) && vis.GetString() != "visible") continue;
+        if (item.TryGetProperty("badges", out var badges) && badges.TryGetProperty("out_of_stock", out var oos) && oos.ValueKind == JsonValueKind.True) continue;
+        var stock = 0;
+        if (item.TryGetProperty("inventory", out var inv) && inv.TryGetProperty("total", out var total) && total.TryGetInt32(out var n)) stock = n;
+        if (stock <= 0) continue;
+        if (!item.TryGetProperty("thumbnail", out var thumb) || !thumb.TryGetProperty("data", out var image)) continue;
+        var imageUrl = image.TryGetProperty("absolute_url", out var abs) ? abs.GetString() : null;
+        var imageId = image.TryGetProperty("id", out var iid) ? iid.GetString() : null;
+        var itemId = item.TryGetProperty("id", out var id) ? id.GetString() : null;
+        var itemName = item.TryGetProperty("name", out var nm) ? nm.GetString() : null;
+        if (string.IsNullOrEmpty(imageUrl) || string.IsNullOrEmpty(imageId) || string.IsNullOrEmpty(itemId)) continue;
+        if (stock <= bestStock && best is not null) continue;
+        using var head = await http.GetAsync(imageUrl, HttpCompletionOption.ResponseHeadersRead);
+        if (head.StatusCode != HttpStatusCode.OK) continue;
+        bestStock = stock;
+        best = new LiveProduct(itemId, itemName ?? itemId, imageId, imageUrl);
+    }
+
+    return best;
 }
 
 static void PrintPlan(string root, List<PlannedCategory> plan)
@@ -341,7 +557,32 @@ static bool Keep(CatalogCategory category)
         return false;
     }
 
+    if (IsExcludedFromMarketingSite(category.Name))
+    {
+        return false;
+    }
+
     return category.CategoryType is null || category.CategoryType == "REGULAR_CATEGORY";
+}
+
+static bool IsExcludedFromMarketingSite(string name)
+{
+    var trimmed = name.Trim();
+    return trimmed.Equals("Deals", StringComparison.OrdinalIgnoreCase)
+        || trimmed.Equals("Clearance Item", StringComparison.OrdinalIgnoreCase)
+        || trimmed.Equals("Homestead", StringComparison.OrdinalIgnoreCase)
+        || trimmed.Equals("Local", StringComparison.OrdinalIgnoreCase);
+}
+
+static string MarketingName(string name)
+{
+    var trimmed = name.Trim();
+    if (trimmed.Equals("Lip Balm", StringComparison.OrdinalIgnoreCase))
+    {
+        return "Lip Butters";
+    }
+
+    return trimmed;
 }
 
 static string CategoryUrl(string name, string id) => $"{StoreBase}/shop/{Slug(name)}/{id}";
@@ -548,12 +789,19 @@ static int SelfTest()
     if (Slug("Salves & Balms") != "salves-balms") return Fail("slug ampersand");
     if (Slug("Soap Accessories") != "soap-accessories") return Fail("slug spaces");
     if (Slug("Soaps") != "soaps") return Fail("slug simple");
+    if (MarketingName("Lip Balm") != "Lip Butters") return Fail("lip name");
+    if (MarketingName("lip balm") != "Lip Butters") return Fail("lip name case");
+    if (MarketingName("Lip Butters") != "Lip Butters") return Fail("lip already renamed");
 
     const string sample = """
         {"objects":[
           {"type":"CATEGORY","id":"SOAP","category_data":{"name":"Soaps","is_top_level":true,"online_visibility":true,"category_type":"REGULAR_CATEGORY","image_ids":["IMG1"]}},
           {"type":"CATEGORY","id":"CHILD","category_data":{"name":"Body Soaps","is_top_level":false,"online_visibility":true,"parent_category":{"id":"SOAP"}}},
           {"type":"CATEGORY","id":"HIDDEN","category_data":{"name":"Apothecary","is_top_level":true,"online_visibility":false,"category_type":"REGULAR_CATEGORY"}},
+          {"type":"CATEGORY","id":"DEALS","category_data":{"name":"Deals","is_top_level":true,"online_visibility":true,"category_type":"REGULAR_CATEGORY"}},
+          {"type":"CATEGORY","id":"CLEAR","category_data":{"name":"Clearance Item","is_top_level":true,"online_visibility":true,"category_type":"REGULAR_CATEGORY"}},
+          {"type":"CATEGORY","id":"HOME","category_data":{"name":"Homestead","is_top_level":true,"online_visibility":true,"category_type":"REGULAR_CATEGORY"}},
+          {"type":"CATEGORY","id":"LOCAL","category_data":{"name":"Local","is_top_level":true,"online_visibility":true,"category_type":"REGULAR_CATEGORY"}},
           {"type":"ITEM","id":"NOPE","item_data":{"name":"Ignore"}}
         ]}
         """;
@@ -625,4 +873,31 @@ sealed class SiteCategory
     public int? Width { get; set; }
     public int? Height { get; set; }
     public string? Note { get; set; }
+}
+
+sealed record LiveProduct(string ItemId, string ItemName, string ImageId, string ImageUrl);
+
+sealed class TileFile
+{
+    public string Source { get; set; } = "square-public-products";
+    public string Store { get; set; } = "https://gatheringsonora.square.site";
+    public string? GeneratedAt { get; set; }
+    public List<HomeTile> Tiles { get; set; } = new();
+}
+
+sealed class HomeTile
+{
+    public string Name { get; set; } = "";
+    public string Url { get; set; } = "";
+    public string CategoryId { get; set; } = "";
+    public string? Image { get; set; }
+    public string Alt { get; set; } = "";
+    public int? Width { get; set; }
+    public int? Height { get; set; }
+    public string? SquareItemId { get; set; }
+    public string? SquareImageId { get; set; }
+    public string? ItemName { get; set; }
+    public string? ImageUrl { get; set; }
+    public string? Note { get; set; }
+    public bool? Pinned { get; set; }
 }
