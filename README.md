@@ -41,7 +41,7 @@ The tool keeps categories that are top-level and have online visibility turned o
 dotnet run --project tools/SquareCategories -- --self-test
 ```
 
-The home page shows seven subcategory tiles: Body Soaps, Household Cleaning, Soap Dishes, Body Creams, Body Butters, Lip Butters, and Salves & Balms. Each photo is a live Square product from that subcategory. Homestead stays in the Shop All menu only. Deals, Clearance Item, and Local are not on this site.
+The home page shows seven subcategory tiles: Body Soaps, Household Cleaning, Soap Dishes, Body Creams, Body Butters, Lip Butters, and Salves & Balms. Each photo is a live Square product from that subcategory. Deals, Clearance Item, Homestead, and Local are not on this site.
 
 Running the tool with no arguments prints which in-stock item it would use for each tile. `--apply` downloads that photo with GET requests only and rewrites the tile block. It never adds Deals, Clearance Item, Homestead, or Local. The item id and image id for each tile are stored in `data/categories.json`.
 

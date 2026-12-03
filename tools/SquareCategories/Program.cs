@@ -569,7 +569,9 @@ static bool IsExcludedFromMarketingSite(string name)
 {
     var trimmed = name.Trim();
     return trimmed.Equals("Deals", StringComparison.OrdinalIgnoreCase)
-        || trimmed.Equals("Clearance Item", StringComparison.OrdinalIgnoreCase);
+        || trimmed.Equals("Clearance Item", StringComparison.OrdinalIgnoreCase)
+        || trimmed.Equals("Homestead", StringComparison.OrdinalIgnoreCase)
+        || trimmed.Equals("Local", StringComparison.OrdinalIgnoreCase);
 }
 
 static string MarketingName(string name)
@@ -798,6 +800,8 @@ static int SelfTest()
           {"type":"CATEGORY","id":"HIDDEN","category_data":{"name":"Apothecary","is_top_level":true,"online_visibility":false,"category_type":"REGULAR_CATEGORY"}},
           {"type":"CATEGORY","id":"DEALS","category_data":{"name":"Deals","is_top_level":true,"online_visibility":true,"category_type":"REGULAR_CATEGORY"}},
           {"type":"CATEGORY","id":"CLEAR","category_data":{"name":"Clearance Item","is_top_level":true,"online_visibility":true,"category_type":"REGULAR_CATEGORY"}},
+          {"type":"CATEGORY","id":"HOME","category_data":{"name":"Homestead","is_top_level":true,"online_visibility":true,"category_type":"REGULAR_CATEGORY"}},
+          {"type":"CATEGORY","id":"LOCAL","category_data":{"name":"Local","is_top_level":true,"online_visibility":true,"category_type":"REGULAR_CATEGORY"}},
           {"type":"ITEM","id":"NOPE","item_data":{"name":"Ignore"}}
         ]}
         """;
