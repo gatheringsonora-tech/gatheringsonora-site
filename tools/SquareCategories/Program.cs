@@ -93,6 +93,12 @@ static async Task PrintTilePlan(string dataPath)
     using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
     foreach (var tile in tiles)
     {
+        if (await PinnedImageIsLive(http, tile))
+        {
+            Console.WriteLine($"- {tile.Name}: keep pinned image {tile.SquareImageId} ({tile.ItemName}).");
+            continue;
+        }
+
         var pick = await PickLiveProduct(http, tile.CategoryId);
         if (pick is null)
         {
@@ -113,6 +119,13 @@ static async Task RefreshTiles(string root, string dataPath)
     var siteCategories = new List<SiteCategory>();
     foreach (var tile in tiles)
     {
+        if (await PinnedImageIsLive(http, tile))
+        {
+            Console.WriteLine($"{tile.Name}: pinned image {tile.SquareImageId} is still live. Left unchanged.");
+            siteCategories.Add(ToSiteCategory(tile));
+            continue;
+        }
+
         var pick = await PickLiveProduct(http, tile.CategoryId);
         if (pick is null)
         {
@@ -152,16 +165,7 @@ static async Task RefreshTiles(string root, string dataPath)
             }
         }
 
-        siteCategories.Add(new SiteCategory
-        {
-            Id = tile.CategoryId,
-            Name = MarketingName(tile.Name),
-            Url = tile.Url,
-            Image = tile.Image,
-            Alt = string.IsNullOrWhiteSpace(tile.Alt) ? tile.Name : tile.Alt,
-            Width = tile.Width,
-            Height = tile.Height
-        });
+        siteCategories.Add(ToSiteCategory(tile));
     }
 
     var file = new TileFile
@@ -209,11 +213,37 @@ static List<HomeTile> ReadTiles(string dataPath)
             SquareImageId = tile.TryGetProperty("squareImageId", out var imageId) ? imageId.GetString() : null,
             ItemName = tile.TryGetProperty("itemName", out var itemName) ? itemName.GetString() : null,
             ImageUrl = tile.TryGetProperty("imageUrl", out var imageUrl) ? imageUrl.GetString() : null,
-            Note = tile.TryGetProperty("note", out var note) ? note.GetString() : null
+            Note = tile.TryGetProperty("note", out var note) ? note.GetString() : null,
+            Pinned = tile.TryGetProperty("pinned", out var pinned) && pinned.ValueKind == JsonValueKind.True ? true : null
         });
     }
 
     return list;
+}
+
+static SiteCategory ToSiteCategory(HomeTile tile)
+{
+    return new SiteCategory
+    {
+        Id = tile.CategoryId,
+        Name = MarketingName(tile.Name),
+        Url = tile.Url,
+        Image = tile.Image,
+        Alt = string.IsNullOrWhiteSpace(tile.Alt) ? tile.Name : tile.Alt,
+        Width = tile.Width,
+        Height = tile.Height
+    };
+}
+
+static async Task<bool> PinnedImageIsLive(HttpClient http, HomeTile tile)
+{
+    if (tile.Pinned != true || string.IsNullOrWhiteSpace(tile.ImageUrl))
+    {
+        return false;
+    }
+
+    using var response = await http.GetAsync(tile.ImageUrl, HttpCompletionOption.ResponseHeadersRead);
+    return response.StatusCode == HttpStatusCode.OK;
 }
 
 static async Task<LiveProduct?> PickLiveProduct(HttpClient http, string categoryId)
@@ -865,4 +895,5 @@ sealed class HomeTile
     public string? ItemName { get; set; }
     public string? ImageUrl { get; set; }
     public string? Note { get; set; }
+    public bool? Pinned { get; set; }
 }
