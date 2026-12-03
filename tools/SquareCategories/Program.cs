@@ -65,7 +65,7 @@ try
     var categories = await LoadVisibleCategories(token);
     var plan = categories.Select(c => new PlannedCategory(
         c.Id,
-        c.Name,
+        MarketingName(c.Name),
         CategoryUrl(c.Name, c.Id),
         c.ImageIds.FirstOrDefault(),
         null)).ToList();
@@ -155,7 +155,7 @@ static async Task RefreshTiles(string root, string dataPath)
         siteCategories.Add(new SiteCategory
         {
             Id = tile.CategoryId,
-            Name = tile.Name,
+            Name = MarketingName(tile.Name),
             Url = tile.Url,
             Image = tile.Image,
             Alt = string.IsNullOrWhiteSpace(tile.Alt) ? tile.Name : tile.Alt,
@@ -198,7 +198,7 @@ static List<HomeTile> ReadTiles(string dataPath)
     {
         list.Add(new HomeTile
         {
-            Name = tile.TryGetProperty("name", out var name) ? name.GetString() ?? "" : "",
+            Name = MarketingName(tile.TryGetProperty("name", out var name) ? name.GetString() ?? "" : ""),
             Url = tile.TryGetProperty("url", out var url) ? url.GetString() ?? "" : "",
             CategoryId = tile.TryGetProperty("categoryId", out var id) ? id.GetString() ?? "" : "",
             Image = tile.TryGetProperty("image", out var image) ? image.GetString() : null,
@@ -542,6 +542,17 @@ static bool IsExcludedFromMarketingSite(string name)
         || trimmed.Equals("Clearance Item", StringComparison.OrdinalIgnoreCase);
 }
 
+static string MarketingName(string name)
+{
+    var trimmed = name.Trim();
+    if (trimmed.Equals("Lip Balm", StringComparison.OrdinalIgnoreCase))
+    {
+        return "Lip Butters";
+    }
+
+    return trimmed;
+}
+
 static string CategoryUrl(string name, string id) => $"{StoreBase}/shop/{Slug(name)}/{id}";
 
 static string Slug(string name)
@@ -746,6 +757,9 @@ static int SelfTest()
     if (Slug("Salves & Balms") != "salves-balms") return Fail("slug ampersand");
     if (Slug("Soap Accessories") != "soap-accessories") return Fail("slug spaces");
     if (Slug("Soaps") != "soaps") return Fail("slug simple");
+    if (MarketingName("Lip Balm") != "Lip Butters") return Fail("lip name");
+    if (MarketingName("lip balm") != "Lip Butters") return Fail("lip name case");
+    if (MarketingName("Lip Butters") != "Lip Butters") return Fail("lip already renamed");
 
     const string sample = """
         {"objects":[

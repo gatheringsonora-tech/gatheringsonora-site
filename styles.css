@@ -298,6 +298,12 @@ a:hover {
   text-align: left;
 }
 
+h2#find-heading {
+  display: block;
+  width: 100%;
+  text-align: center;
+}
+
 .contact {
   text-align: center;
 }
