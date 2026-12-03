@@ -265,6 +265,12 @@ a:hover {
   border-radius: 16px;
 }
 
+/* Homestead photo is taller than the tile, so the tile color shows beside it. */
+.category-grid a[href*="/shop/homestead/"] img {
+  object-fit: contain;
+  background: #f4efe4;
+}
+
 .category-grid h2 {
   margin: 10px 0 0;
   font-family: Inter, Helvetica, Arial, sans-serif;
@@ -283,8 +289,18 @@ a:hover {
 
 .band {
   max-width: 760px;
-  margin: 0 auto;
+  margin-left: auto;
+  margin-right: auto;
   padding: 48px 28px 8px;
+  text-align: left;
+}
+
+#where-to-find-us {
+  text-align: left;
+}
+
+.contact {
+  text-align: center;
 }
 
 .section-title {
