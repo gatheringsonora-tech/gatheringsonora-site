@@ -41,9 +41,9 @@ The tool keeps categories that are top-level and have online visibility turned o
 dotnet run --project tools/SquareCategories -- --self-test
 ```
 
-The home page shows two tiles, Soaps and Skincare, with small links under each heading. Homestead stays in the Shop All menu and is not a home page tile for now. Deals is not part of this site, and a Clearance Item placeholder is never shown.
+The home page shows seven subcategory tiles: Body Soaps, Household Cleaning, Soap Dishes, Body Creams, Body Butters, Lip Balm, and Salves & Balms. Each photo is a live Square product from that subcategory. Homestead stays in the Shop All menu only. Deals, Clearance Item, and Local are not on this site.
 
-The header Shop All menu also lists the other categories that are on the live Square menu, including Soap Accessories and Homestead. Running `--apply` rewrites the tile block from Square (still skipping Deals and Clearance Item), which would put Homestead back on the home page and remove the small links. Put those links back after a refresh if you run the tool.
+Running the tool with no arguments prints which in-stock item it would use for each tile. `--apply` downloads that photo with GET requests only and rewrites the tile block. It never adds Deals, Clearance Item, Homestead, or Local. The item id and image id for each tile are stored in `data/categories.json`.
 
 ## GitHub Pages
 
