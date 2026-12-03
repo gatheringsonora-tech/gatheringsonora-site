@@ -341,7 +341,19 @@ static bool Keep(CatalogCategory category)
         return false;
     }
 
+    if (IsExcludedFromMarketingSite(category.Name))
+    {
+        return false;
+    }
+
     return category.CategoryType is null || category.CategoryType == "REGULAR_CATEGORY";
+}
+
+static bool IsExcludedFromMarketingSite(string name)
+{
+    var trimmed = name.Trim();
+    return trimmed.Equals("Deals", StringComparison.OrdinalIgnoreCase)
+        || trimmed.Equals("Clearance Item", StringComparison.OrdinalIgnoreCase);
 }
 
 static string CategoryUrl(string name, string id) => $"{StoreBase}/shop/{Slug(name)}/{id}";
@@ -554,6 +566,8 @@ static int SelfTest()
           {"type":"CATEGORY","id":"SOAP","category_data":{"name":"Soaps","is_top_level":true,"online_visibility":true,"category_type":"REGULAR_CATEGORY","image_ids":["IMG1"]}},
           {"type":"CATEGORY","id":"CHILD","category_data":{"name":"Body Soaps","is_top_level":false,"online_visibility":true,"parent_category":{"id":"SOAP"}}},
           {"type":"CATEGORY","id":"HIDDEN","category_data":{"name":"Apothecary","is_top_level":true,"online_visibility":false,"category_type":"REGULAR_CATEGORY"}},
+          {"type":"CATEGORY","id":"DEALS","category_data":{"name":"Deals","is_top_level":true,"online_visibility":true,"category_type":"REGULAR_CATEGORY"}},
+          {"type":"CATEGORY","id":"CLEAR","category_data":{"name":"Clearance Item","is_top_level":true,"online_visibility":true,"category_type":"REGULAR_CATEGORY"}},
           {"type":"ITEM","id":"NOPE","item_data":{"name":"Ignore"}}
         ]}
         """;

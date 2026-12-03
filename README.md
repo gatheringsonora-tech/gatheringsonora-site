@@ -35,15 +35,15 @@ dotnet run --project tools/SquareCategories
 dotnet run --project tools/SquareCategories -- --apply
 ```
 
-The tool keeps categories that are top-level and have online visibility turned on. Hair & Beard Care and Apothecary stay off the grid while they are hidden online. A check that does not call Square or read the token:
+The tool keeps categories that are top-level and have online visibility turned on. It never writes Deals or Clearance Item. Hair & Beard Care and Apothecary stay off the grid while they are hidden online. A check that does not call Square or read the token:
 
 ```bash
 dotnet run --project tools/SquareCategories -- --self-test
 ```
 
-The grid is already filled with Soaps, Skincare, Homestead, and Deals so the site works before the tool is ever run. Those photos are from the public Square shop. The Deals page has no product photo right now (Square says those items are not available for sale yet), so that tile is a black square with the word Deals until the tool can download a real category image.
+The home page shows two tiles, Soaps and Skincare, with small links under each heading. Homestead stays in the Shop All menu and is not a home page tile for now. Deals is not part of this site, and a Clearance Item placeholder is never shown.
 
-The header Shop All menu also lists the other categories that are on the live Square menu, including Soap Accessories. The big tiles on the home page stay the four above until you run the tool.
+The header Shop All menu also lists the other categories that are on the live Square menu, including Soap Accessories and Homestead. Running `--apply` rewrites the tile block from Square (still skipping Deals and Clearance Item), which would put Homestead back on the home page and remove the small links. Put those links back after a refresh if you run the tool.
 
 ## GitHub Pages
 
