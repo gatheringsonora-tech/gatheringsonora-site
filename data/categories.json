@@ -1,47 +1,99 @@
 {
-  "source": "public-square-site-seed",
+  "source": "square-public-products",
   "store": "https://gatheringsonora.square.site",
-  "generatedAt": null,
-  "categories": [
+  "generatedAt": "2026-12-03T18:26:00Z",
+  "tiles": [
     {
-      "id": "FH6MOFMTGRAGG7FWTW46QN62",
-      "name": "Soaps",
-      "url": "https://gatheringsonora.square.site/shop/soaps/FH6MOFMTGRAGG7FWTW46QN62",
-      "image": "assets/categories/soaps.jpg",
-      "alt": "Desert Lily bar soap with Gathering Sonora stamped on the side",
+      "name": "Body Soaps",
+      "url": "https://gatheringsonora.square.site/shop/body-soaps/DZ66DSIJMHKBIONO4DPPFNZ6",
+      "categoryId": "DZ66DSIJMHKBIONO4DPPFNZ6",
+      "image": "assets/categories/body-soaps.jpg",
+      "alt": "Morningtide bar soap with a blue swirl on a tan base",
       "width": 800,
       "height": 800,
-      "note": "Photo of Desert Lily Bar Soap from the public Soaps category."
+      "squareItemId": "S3N22644GMJ4W34RSZAQHLUM",
+      "squareImageId": "G7ZZ7PWPF6YV2ICVOPQQBMIN",
+      "itemName": "Morningtide Bar Soap",
+      "imageUrl": "https://146934706.cdn6.editmysite.com/uploads/1/4/6/9/146934706/G7ZZ7PWPF6YV2ICVOPQQBMIN.jpeg"
     },
     {
-      "id": "PEPP4LOGQXDTZSFDHB5MJGMR",
-      "name": "Skincare",
-      "url": "https://gatheringsonora.square.site/shop/skincare/PEPP4LOGQXDTZSFDHB5MJGMR",
-      "image": "assets/categories/skincare.jpg",
-      "alt": "Open jar of Frankincense and Vanilla body butter",
+      "name": "Household Cleaning",
+      "url": "https://gatheringsonora.square.site/shop/household-cleaning/CS4MEARKPBPFEIB72KSVHG5W",
+      "categoryId": "CS4MEARKPBPFEIB72KSVHG5W",
+      "image": "assets/categories/household-cleaning.jpg",
+      "alt": "Oval bar of off-white solid dish soap",
       "width": 800,
       "height": 800,
-      "note": "Photo of Frankincense & Vanilla Body Butter from the public Skincare category."
+      "squareItemId": "3QBUTYOGCG3F3V74BPLX4FOJ",
+      "squareImageId": "VK56Y5DEXRLT265T2HDDM6F5",
+      "itemName": "Solid Dish Soap",
+      "imageUrl": "https://146934706.cdn6.editmysite.com/uploads/1/4/6/9/146934706/VK56Y5DEXRLT265T2HDDM6F5.png"
     },
     {
-      "id": "SN6JNHTORNVMKWXTKKYOZXXQ",
-      "name": "Homestead",
-      "url": "https://gatheringsonora.square.site/shop/homestead/SN6JNHTORNVMKWXTKKYOZXXQ",
-      "image": "assets/categories/homestead.jpg",
-      "alt": "Green succulent in a square nursery pot",
-      "width": 800,
-      "height": 1421,
-      "note": "Photo of Succulents by Ash from the public Homestead category."
-    },
-    {
-      "id": "KAG6A7ZWSGASPK3C6V6O2YZF",
-      "name": "Deals",
-      "url": "https://gatheringsonora.square.site/shop/deals/KAG6A7ZWSGASPK3C6V6O2YZF",
-      "image": "assets/categories/deals.jpg",
-      "alt": "Deals",
+      "name": "Soap Dishes",
+      "url": "https://gatheringsonora.square.site/shop/soap-dishes/TJXIUXPJA5D524N2AZD6X6X6",
+      "categoryId": "TJXIUXPJA5D524N2AZD6X6X6",
+      "image": "assets/categories/soap-dishes.jpg",
+      "alt": "Black soap dish with six bamboo rods across the top",
       "width": 800,
       "height": 800,
-      "note": "The public Deals page has no product photo. It says items are not available for sale yet. This black-and-white tile stands in until the catalog tool downloads a category image."
+      "squareItemId": "2WL7Y2KYQRHONVMBS5OO2PSO",
+      "squareImageId": "HIOOAHSV57R5UCOIYQ3RPYRA",
+      "itemName": "Bamboo Soap Dish",
+      "imageUrl": "https://items-images-production.s3.us-west-2.amazonaws.com/files/16b6907b2c66d4c166eae66fda58a3a841979c67/original.png",
+      "pinned": true
+    },
+    {
+      "name": "Body Creams",
+      "url": "https://gatheringsonora.square.site/shop/body-creams/E2EW2DTYQWI45S253DRGDDBU",
+      "categoryId": "E2EW2DTYQWI45S253DRGDDBU",
+      "image": "assets/categories/body-creams.jpg",
+      "alt": "Open jar of Jasmine body cream",
+      "width": 800,
+      "height": 800,
+      "squareItemId": "WJKONANGJGDJHAAO62S2QP2Q",
+      "squareImageId": "2RTCTCQU3ZE7AJ4N7E37D4YU",
+      "itemName": "Jasmine Body Cream",
+      "imageUrl": "https://146934706.cdn6.editmysite.com/uploads/1/4/6/9/146934706/2RTCTCQU3ZE7AJ4N7E37D4YU.jpeg"
+    },
+    {
+      "name": "Body Butters",
+      "url": "https://gatheringsonora.square.site/shop/body-butters/FKQ5PM4YTDMY5VOQ445IMTEP",
+      "categoryId": "FKQ5PM4YTDMY5VOQ445IMTEP",
+      "image": "assets/categories/body-butters.jpg",
+      "alt": "Open jar of Rose Hip Dream Whip body butter",
+      "width": 800,
+      "height": 800,
+      "squareItemId": "6NSCKAVDIBGWLDPRACSBSACC",
+      "squareImageId": "65SRPCJDF23232L6BDR32CFZ",
+      "itemName": "Rose & Rosehip Body Butter",
+      "imageUrl": "https://146934706.cdn6.editmysite.com/uploads/1/4/6/9/146934706/65SRPCJDF23232L6BDR32CFZ.jpeg"
+    },
+    {
+      "name": "Lip Butters",
+      "url": "https://gatheringsonora.square.site/shop/lip-balm/7TZVGNONHSRH7Q4Z3BZT3CYY",
+      "categoryId": "7TZVGNONHSRH7Q4Z3BZT3CYY",
+      "image": "assets/categories/lip-butters.jpg",
+      "alt": "Open tin of unflavored lip butter",
+      "width": 800,
+      "height": 800,
+      "squareItemId": "GSNEFAYDK73X7GDT2YEFPFOX",
+      "squareImageId": "SLBH7SHTEY223EVWLSH3YCU5",
+      "itemName": "Unflavored Herbal Lip Butter",
+      "imageUrl": "https://146934706.cdn6.editmysite.com/uploads/1/4/6/9/146934706/SLBH7SHTEY223EVWLSH3YCU5.jpeg"
+    },
+    {
+      "name": "Salves & Balms",
+      "url": "https://gatheringsonora.square.site/shop/salves-balms/RME2J6QJJZTAEKDJ5LC3D7Y4",
+      "categoryId": "RME2J6QJJZTAEKDJ5LC3D7Y4",
+      "image": "assets/categories/salves-balms.jpg",
+      "alt": "Open tin of creosote salve",
+      "width": 800,
+      "height": 800,
+      "squareItemId": "72THQ2ZTCNFBQDZYTPB3WU4W",
+      "squareImageId": "2VJLFYUSSXP3QDE7QJXT4GUZ",
+      "itemName": "Creosote Salve",
+      "imageUrl": "https://146934706.cdn6.editmysite.com/uploads/1/4/6/9/146934706/2VJLFYUSSXP3QDE7QJXT4GUZ.jpeg"
     }
   ]
 }
