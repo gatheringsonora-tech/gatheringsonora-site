@@ -45,33 +45,33 @@ The home page shows seven subcategory tiles: Body Soaps, Household Cleaning, Soa
 
 Running the tool with no arguments prints which in-stock item it would use for each tile. `--apply` downloads that photo with GET requests only and rewrites the tile block. It never adds Deals, Clearance Item, Homestead, or Local. The item id and image id for each tile are stored in `data/categories.json`.
 
-## GitHub Pages
+## Hosting: Cloudflare (since Dec 7, 2026)
 
-Do not turn Pages on from a pull request. After this is merged:
+The site is served by Cloudflare, not GitHub Pages. Laine asked to stop hosting at GitHub on Dec 7, 2026. GitHub Pages is turned off on this repo. This repo is the code backup.
 
-1. Open the repo on GitHub, then Settings, then Pages.
-2. Under Build and deployment, choose Deploy from a branch.
-3. Choose the `main` branch and the `/ (root)` folder, then save.
-4. Under Custom domain, enter `gatheringsonora.com` and save.
-5. After DNS is in place, turn on Enforce HTTPS.
+- Cloudflare account: the gatheringsonora.com zone, Free plan.
+- Worker: `gatheringsonora-site`, a Worker with static assets and no git integration.
+- Custom domains on that Worker: `gatheringsonora.com` and `www.gatheringsonora.com`. Cloudflare made a read-only proxied AAAA `100::` record for each.
+- The Worker sends any `www` request to the same path on `https://gatheringsonora.com/` with a 301.
+- SSL/TLS mode is Full (strict). Always Use HTTPS is on.
 
-The file `CNAME` already contains `gatheringsonora.com`. GitHub uses that file when the site is published from the branch.
+### Files that get deployed
+
+`index.html`, `privacy-policy/index.html`, `styles.css`, `robots.txt`, `sitemap.xml`, and `assets/`. Leave out `tools/`, `data/`, `README.md`, `.gitignore`, and `.nojekyll`.
+
+### Publishing a change
+
+A commit to `main` here does not change the live site any more. After committing, the site files have to be uploaded to the Worker again, either through the Cloudflare connector or with Wrangler. Uploading needs Cloudflare access with Workers Scripts write permission. There is no saved Cloudflare API token on the box.
 
 There is also a `sitemap.xml` and a `robots.txt`. The privacy page is a real page at `/privacy-policy/` so Pinterest can open it, and it is not linked from the home page, the footer, or the sitemap.
 
-## Porkbun DNS
+## DNS
 
-DNS is changed at Porkbun, separately from this repo. Do not change it from here.
+DNS for gatheringsonora.com is managed in Cloudflare (the nameservers moved there from Porkbun on Dec 7, 2026). Do not point the apex or www at GitHub Pages again.
 
-For the apex domain `gatheringsonora.com`, add four A records, all with the host `@`, pointing at GitHub Pages:
+The old GitHub Pages records, kept here only in case someone needs to roll back:
 
-- `185.199.108.153`
-- `185.199.109.153`
-- `185.199.110.153`
-- `185.199.111.153`
+- Four proxied A records on `gatheringsonora.com`: `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
+- A proxied CNAME on `www.gatheringsonora.com` pointing at `gatheringsonora-tech.github.io`
 
-For `www`, add a CNAME record pointing at `gatheringsonora-tech.github.io`.
-
-GitHub’s own docs also list AAAA records if you want IPv6. The setup Laine asked for is the four A records plus the www CNAME.
-
-Remove any old A or CNAME records for the same hosts that point somewhere else, or the domain will not land on this site.
+The mail records (Porkbun forwarding MX, SPF, the MailerLite verification TXT, the MailerLite DKIM CNAME) are separate. Leave them alone.
