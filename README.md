@@ -61,7 +61,23 @@ The site is served by Cloudflare, not GitHub Pages. Laine asked to stop hosting 
 
 ### Publishing a change
 
-A commit to `main` here does not change the live site any more. After committing, the site files have to be uploaded to the Worker again, either through the Cloudflare connector or with Wrangler. Uploading needs Cloudflare access with Workers Scripts write permission. There is no saved Cloudflare API token on the box.
+A commit to `main` here does not change the live site any more. After committing, run the C# deploy tool in `tools/CloudflareDeploy`. It uploads the site files and the www redirect Worker (`worker.js`, kept in the same folder) to the `gatheringsonora-site` Worker through the Cloudflare API.
+
+You need the .NET 8 SDK and a Cloudflare API token with the **Workers Scripts: Edit** permission, set in the `CLOUDFLARE_API_TOKEN` environment variable. The tool never prints the token. `CLOUDFLARE_ACCOUNT_ID` is optional and defaults to the Gathering Sonora account.
+
+From the repo folder:
+
+```bash
+dotnet run --project tools/CloudflareDeploy              # dry run (default)
+dotnet run --project tools/CloudflareDeploy -- --apply    # upload and deploy
+dotnet run --project tools/CloudflareDeploy -- --self-test
+```
+
+The dry run lists the site files and their Cloudflare asset hashes. If the token is set, it also asks Cloudflare which of those files are already uploaded and lists the new or changed ones that `--apply` would upload. Asking does not deploy anything. Without the token, the dry run only does the local part.
+
+`--apply` uploads the new or changed files, creates a new Worker version with `worker.js` and all the site files, and sends 100% of traffic to it. After a deploy, check https://gatheringsonora.com/ and https://gatheringsonora.com/privacy-policy/.
+
+The tool uses the same exclude list as the first Cloudflare deploy: it leaves out `.git`, `tools/`, `data/`, `node_modules/`, `CNAME`, `README.md`, `.gitignore`, and `.nojekyll`.
 
 There is also a `sitemap.xml` and a `robots.txt`. The privacy page is a real page at `/privacy-policy/` so Pinterest can open it, and it is not linked from the home page, the footer, or the sitemap.
 
